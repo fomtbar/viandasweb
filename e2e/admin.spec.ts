@@ -232,9 +232,8 @@ test("el admin crea y elimina un motivo", async ({ page }) => {
     await prisma.motivo.findUnique({ where: { texto: "E2E MOTIVO NUEVO" } }),
   ).not.toBeNull();
 
-  // Y aparece en el desplegable de la pantalla de pedido.
-  await page.goto("/");
-  await expect(page.getByLabel("Motivo")).toContainText("E2E MOTIVO NUEVO");
+  // Ya no se comprueba que aparezca en la pantalla de pedido: el campo de
+  // motivo se saco de ahi. El catalogo sigue existiendo para cuando vuelva.
 
   await page.goto("/admin/motivos");
   const creado = await prisma.motivo.findUnique({ where: { texto: "E2E MOTIVO NUEVO" } });

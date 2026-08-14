@@ -80,9 +80,10 @@ export async function crearPedido(entrada: unknown): Promise<ResultadoCrearPedid
   if (!datos.destinatariosTo.trim()) {
     errores.push("Falta el destinatario (Para).");
   }
-  if (!datos.motivo.trim()) {
-    errores.push("Ingrese un motivo.");
-  }
+  // El motivo ya no se pide por pantalla (el cliente manda siempre el default),
+  // asi que no se valida: exigirlo aca solo podria romper un pedido valido por
+  // algo que el usuario no puede corregir. La columna sigue siendo NOT NULL y
+  // el esquema le pone tope de largo.
 
   const fecha = parseFechaIso(datos.fechaIso);
   if (!fecha) errores.push("La fecha de solicitud no es válida.");

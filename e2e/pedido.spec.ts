@@ -186,8 +186,6 @@ test("el .eml es un borrador editable, con acentos y sin inyeccion de HTML", asy
   await page.getByRole("button", { name: "Agregar", exact: true }).click();
 
   await page.getByLabel("Retiro desde").fill("1100");
-  await page.getByLabel("Motivo").selectOption("__nuevo__");
-  await page.getByLabel("Nuevo motivo").fill("E2E PRODUCCIÓN");
   await page.getByRole("button", { name: "Generar mail" }).click();
   await expect(page.getByTestId("alerta").filter({ hasText: "Pedido Nº" })).toBeVisible();
 
@@ -218,9 +216,10 @@ test("el .eml es un borrador editable, con acentos y sin inyeccion de HTML", asy
   expect(html).toContain("&lt;script&gt;");
   expect(html).toContain("Ñandú Adrián");
 
-  // Y el motivo nuevo quedo registrado con su primer uso.
-  const motivo = await prisma.motivo.findUnique({ where: { texto: "E2E PRODUCCIÓN" } });
-  expect(motivo?.usos).toBe(1);
+  // El motivo ya no se elige en la pantalla, pero el pedido igual lo guarda
+  // (la columna es NOT NULL) y se sigue contabilizando su uso.
+  const pedidoGuardado = await prisma.pedido.findUnique({ where: { id: pedido!.id } });
+  expect(pedidoGuardado!.motivo).toBe("Overtime");
 
   await prisma.preferencia.update({
     where: { clave: "mail_subject_template" },

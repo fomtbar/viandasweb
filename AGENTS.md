@@ -140,8 +140,18 @@ a la base de la compañía.
   se busca en toda la nómina. Es deliberado.
 - **La selección sobrevive a los filtros**: por eso vive en un `Map` y no en el
   DOM. Permite armar pedidos con gente de varios sectores.
-- **`Overtime` es el motivo por defecto** y se inyecta al principio del
-  desplegable aunque no exista en la base; recién se persiste al usarlo.
+- **El motivo está oculto, no eliminado.** Se pidió no cargarlo y que no
+  aparezca en el correo, así que no hay campo en la pantalla de pedido ni línea
+  `Motivo: {motivo}` en `MAIL_BODY_DEFAULT`. Pero cada pedido sigue guardando
+  `"Overtime"` (`MOTIVO_DEFAULT` en `PedidoShell`) porque
+  `viandas_pedidos.motivo` es NOT NULL y el historial tiene su columna; el
+  marcador `{motivo}`, el catálogo de `/admin/motivos` y su tabla siguen
+  intactos. Para reponerlo: devolver el campo a `PedidoShell` y la línea a la
+  plantilla del cuerpo.
+  **Ojo:** la plantilla vive en `viandas_preferencias`, así que el valor
+  guardado le gana al default del código. Cambiar `MAIL_BODY_DEFAULT` no
+  alcanza: hay que editar el cuerpo desde `/admin/preferencias` en cada
+  entorno que ya lo tenga guardado.
 - **`pedido_items` está desnormalizado a propósito** (guarda nombre, sector y
   cargo como texto): es un snapshot histórico y permite externos sin legajo.
   No agregarle una FK a `empleados`.
