@@ -15,7 +15,11 @@
 export const MAIL_SUBJECT_DEFAULT =
   "Pedido de viandas - {fecha} - {sector_solicitante}";
 
-// Literal exacto de C:\proyectosDev\viandas\src\db.py (MAIL_BODY_DEFAULT).
+// Tomado literal de C:\proyectosDev\viandas\src\db.py (MAIL_BODY_DEFAULT),
+// con una sola diferencia: se quito la linea "Motivo: {motivo}" porque se pidio
+// que el motivo no se cargue ni aparezca en el correo. El marcador {motivo}
+// sigue siendo valido, asi que reponerlo es volver a escribir esa linea desde
+// /admin/preferencias.
 export const MAIL_BODY_DEFAULT = `Buenos días,
 
 Solicitamos {cantidad} viandas para personal en overtime.
@@ -28,8 +32,6 @@ Solicitante:
   Legajo: {sol_legajo}
   Posición: {sol_cargo}
   Sector: {sol_sector}
-
-Motivo: {motivo}
 
 Personal que retira ({cantidad}):
 {lista_personas}

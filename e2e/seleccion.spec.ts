@@ -202,17 +202,18 @@ test("el campo de hora inserta los dos puntos solo", async ({ page }) => {
   await expect(page.getByLabel("Hasta")).toHaveValue("18:00");
 });
 
-test("el motivo por defecto es Overtime y se puede escribir uno nuevo", async ({ page }) => {
+test("el motivo no se pide ni sale en el correo, pero se guarda", async ({ page }) => {
   await ingresar(page);
-  await expect(page.getByLabel("Motivo")).toHaveValue("Overtime");
 
-  await page.getByLabel("Motivo").selectOption("__nuevo__");
-  await expect(page.getByLabel("Nuevo motivo")).toBeVisible();
-  await page.getByLabel("Nuevo motivo").fill("PRUEBA E2E");
+  // Se pidió sacarlo de la pantalla: ni el desplegable ni el campo de texto.
+  await expect(page.getByLabel("Motivo")).toHaveCount(0);
+  await expect(page.getByLabel("Nuevo motivo")).toHaveCount(0);
 
-  // El motivo escrito a mano llega a la vista previa del correo, que solo se
-  // arma cuando ya hay personas marcadas y una hora valida.
+  // Y tampoco aparece en el cuerpo, que solo se arma cuando ya hay personas
+  // marcadas y una hora valida.
   await filas(page).first().click();
   await page.getByLabel("Retiro desde").fill("1100");
-  await expect(page.getByLabel("Cuerpo del correo")).toHaveValue(/Motivo: PRUEBA E2E/);
+  const cuerpo = page.getByLabel("Cuerpo del correo");
+  await expect(cuerpo).toHaveValue(/Personal que retira/);
+  await expect(cuerpo).not.toHaveValue(/Motivo/);
 });

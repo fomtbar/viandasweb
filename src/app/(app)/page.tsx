@@ -6,7 +6,6 @@ import {
   obtenerSectores,
   obtenerCargos,
 } from "@/server/catalogos";
-import { obtenerMotivos } from "@/server/motivos";
 import { resolverPreferencias } from "@/server/preferencias";
 import { obtenerVentanasValidables } from "@/server/overtime";
 import { formatearFechaIso, hoyEnZona } from "@/lib/tiempo";
@@ -22,12 +21,11 @@ export default async function PaginaNuevoPedido({
   const usuario = await requireGl();
   const { password } = await searchParams;
 
-  const [empleados, sectores, cargos, motivos, prefs, ventanas] =
+  const [empleados, sectores, cargos, prefs, ventanas] =
     await Promise.all([
       obtenerEmpleadosParaSeleccion(),
       obtenerSectores(),
       obtenerCargos(),
-      obtenerMotivos(),
       resolverPreferencias(usuario.id),
       obtenerVentanasValidables(),
     ]);
@@ -60,7 +58,6 @@ export default async function PaginaNuevoPedido({
         empleados={empleados}
         sectores={sectores.map((s) => ({ id: s.id, nombre: s.nombre }))}
         cargos={cargos.map((c) => c.descripcion ?? c.codigo)}
-        motivos={motivos.map((m) => ({ id: m.id, texto: m.texto }))}
         sectorDefaultId={usuario.sectorDefaultId ?? usuario.empleado.sectorId ?? null}
         destinatariosTo={prefs.mail_to}
         destinatariosCc={cc}

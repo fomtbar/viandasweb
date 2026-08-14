@@ -47,14 +47,19 @@ import type {
   ClaveItem,
   DatosSolicitante,
   ItemSeleccionado,
-  OpcionMotivo,
   OpcionSector,
   VentanaOt,
 } from "./tipos";
 import type { EmpleadoParaSeleccion } from "@/server/catalogos";
 
+/**
+ * Se guarda en todos los pedidos sin preguntarlo.
+ *
+ * El campo de motivo se saco de la pantalla y de la plantilla del correo, pero
+ * `viandas_pedidos.motivo` es NOT NULL y el historial tiene su columna, asi que
+ * hay que mandar algo: va el default historico de la app Tkinter.
+ */
 const MOTIVO_DEFAULT = "Overtime";
-const OPCION_NUEVO = "__nuevo__";
 
 // ── Estado de la seleccion ───────────────────────────────────
 
@@ -126,7 +131,6 @@ export function PedidoShell({
   empleados,
   sectores,
   cargos,
-  motivos,
   sectorDefaultId,
   destinatariosTo,
   destinatariosCc,
@@ -141,7 +145,6 @@ export function PedidoShell({
   empleados: EmpleadoParaSeleccion[];
   sectores: OpcionSector[];
   cargos: string[];
-  motivos: OpcionMotivo[];
   sectorDefaultId: number | null;
   destinatariosTo: string;
   destinatariosCc: string;
@@ -165,8 +168,6 @@ export function PedidoShell({
   const [horaDesde, setHoraDesde] = useState("");
   const [usaRango, setUsaRango] = useState(false);
   const [horaHasta, setHoraHasta] = useState("");
-  const [motivoElegido, setMotivoElegido] = useState(MOTIVO_DEFAULT);
-  const [motivoNuevo, setMotivoNuevo] = useState("");
   const [para, setPara] = useState(destinatariosTo);
   const [cc, setCc] = useState(destinatariosCc);
 
@@ -267,16 +268,6 @@ export function PedidoShell({
   );
   const cantidad = seleccionados.length;
 
-  const motivoFinal =
-    motivoElegido === OPCION_NUEVO ? motivoNuevo.trim() : motivoElegido;
-
-  const opcionesMotivo = useMemo(() => {
-    const textos = motivos.map((m) => m.texto);
-    // "Overtime" se inyecta al principio aunque no exista en la base: es el
-    // default historico de la app Tkinter y recien se persiste al usarlo.
-    return textos.includes(MOTIVO_DEFAULT) ? textos : [MOTIVO_DEFAULT, ...textos];
-  }, [motivos]);
-
   const desdeMin = hhmmAMinutos(horaDesde);
   const hastaMin = usaRango ? hhmmAMinutos(horaHasta) : null;
 
@@ -290,7 +281,7 @@ export function PedidoShell({
       fecha: formatearFechaDdMmYyyy(f),
       retiroDesdeMin: desdeMin,
       retiroHastaMin: hastaMin,
-      motivo: motivoFinal,
+      motivo: MOTIVO_DEFAULT,
       solicitante,
       personas: seleccionados.map((s) => ({
         legajo: s.legajo,
@@ -298,7 +289,7 @@ export function PedidoShell({
         sectorNombre: s.sectorNombre,
       })),
     };
-  }, [fecha, desdeMin, hastaMin, motivoFinal, solicitante, seleccionados]);
+  }, [fecha, desdeMin, hastaMin, solicitante, seleccionados]);
 
   useEffect(() => {
     if (!contexto) return;
@@ -338,8 +329,6 @@ export function PedidoShell({
     setHoraDesde("");
     setUsaRango(false);
     setHoraHasta("");
-    setMotivoElegido(MOTIVO_DEFAULT);
-    setMotivoNuevo("");
     setAsunto("");
     setCuerpo("");
     setCuerpoEditado(false);
@@ -358,7 +347,7 @@ export function PedidoShell({
         retiroDesdeMin: desdeMin,
         usaRango,
         retiroHastaMin: hastaMin,
-        motivo: motivoFinal,
+        motivo: MOTIVO_DEFAULT,
         destinatariosTo: para,
         destinatariosCc: cc,
         asunto,
@@ -543,31 +532,11 @@ export function PedidoShell({
             </Alerta>
           )}
 
-          <CampoConEtiqueta etiqueta="Motivo" htmlFor="motivo">
-            <Seleccion
-              id="motivo"
-              value={motivoElegido}
-              onChange={(e) => setMotivoElegido(e.target.value)}
-            >
-              {opcionesMotivo.map((m) => (
-                <option key={m} value={m}>
-                  {m}
-                </option>
-              ))}
-              <option value={OPCION_NUEVO}>[ Nuevo motivo… ]</option>
-            </Seleccion>
-          </CampoConEtiqueta>
-
-          {motivoElegido === OPCION_NUEVO && (
-            <CampoConEtiqueta etiqueta="Nuevo motivo" htmlFor="motivo-nuevo">
-              <Entrada
-                id="motivo-nuevo"
-                value={motivoNuevo}
-                autoFocus
-                onChange={(e) => setMotivoNuevo(e.target.value)}
-              />
-            </CampoConEtiqueta>
-          )}
+          {/* El motivo se pide por pantalla NO: se pidio sacarlo y que tampoco
+              salga en el cuerpo del correo. Se sigue guardando MOTIVO_DEFAULT
+              en cada pedido porque la columna es NOT NULL y el historial lo
+              muestra. Para reponerlo alcanza con devolver este campo y la
+              linea "Motivo: {motivo}" a la plantilla del cuerpo. */}
 
           <CampoConEtiqueta etiqueta="Para" htmlFor="para">
             <Entrada id="para" value={para} onChange={(e) => setPara(e.target.value)} />
