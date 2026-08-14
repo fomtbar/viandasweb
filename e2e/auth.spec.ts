@@ -80,7 +80,7 @@ test("primer ingreso: obliga a cambiar la clave y no deja salir", async ({ page,
 
   await expect(page).toHaveURL(/\/cambiar-password/);
   await expect(page.getByText("Es su primer ingreso")).toBeVisible();
-  // Sin escapatoria mientras sea obligatorio.
+  // Ningun camino HACIA la aplicacion mientras el cambio sea obligatorio.
   await expect(page.getByRole("link", { name: "Cancelar" })).toHaveCount(0);
 
   // Navegar a mano a otra pantalla rebota de vuelta.
@@ -134,6 +134,32 @@ test("primer ingreso: obliga a cambiar la clave y no deja salir", async ({ page,
   await expect(page.getByRole("button", { name: "Salir" })).toBeVisible();
 });
 
+test("del cambio forzado se puede salir sin quedar atrapado", async ({ page }) => {
+  await reiniciarUsuario(LEGAJO_GL);
+
+  await page.goto("/login");
+  await page.getByLabel("Legajo").fill(String(LEGAJO_GL));
+  await page.getByLabel("Contraseña").fill(String(LEGAJO_GL));
+  await page.getByRole("button", { name: "Ingresar" }).click();
+  await expect(page).toHaveURL(/\/cambiar-password/);
+
+  // Antes esta pantalla no tenia salida y la sesion seguia viva 8 horas: ir a
+  // /login rebotaba a / y el guard devolvia a /cambiar-password, sin fin.
+  await page.getByRole("button", { name: "Salir sin cambiarla" }).click();
+  await expect(page).toHaveURL(/\/login/);
+  await expect(page.getByLabel("Legajo")).toBeVisible();
+
+  // Y la sesion quedo realmente cerrada: la raiz ya no lleva al cambio.
+  await page.goto("/");
+  await expect(page).toHaveURL(/\/login/);
+
+  // La clave sigue sin cambiar, asi que al volver a entrar lo exige de nuevo.
+  await page.getByLabel("Legajo").fill(String(LEGAJO_GL));
+  await page.getByLabel("Contraseña").fill(String(LEGAJO_GL));
+  await page.getByRole("button", { name: "Ingresar" }).click();
+  await expect(page).toHaveURL(/\/cambiar-password/);
+});
+
 test("un GL no ve ni alcanza la seccion de administracion", async ({ page }) => {
   await prisma.usuario.update({
     where: { legajo: LEGAJO_GL },
@@ -148,12 +174,14 @@ test("un GL no ve ni alcanza la seccion de administracion", async ({ page }) => 
   await page.getByLabel("Legajo").fill(String(LEGAJO_GL));
   await page.getByLabel("Contraseña").fill("viandas-2026");
   await page.getByRole("button", { name: "Ingresar" }).click();
-  await expect(page).toHaveURL(/localhost:3100\/$/);
+  // Relativa al baseURL: con el puerto incrustado, la suite solo corria en 3100.
+  await expect(page).toHaveURL("/");
 
   await expect(page.getByRole("link", { name: "Admin" })).toHaveCount(0);
 
   await page.goto("/admin");
-  await expect(page).toHaveURL(/localhost:3100\/$/);
+  // Relativa al baseURL: con el puerto incrustado, la suite solo corria en 3100.
+  await expect(page).toHaveURL("/");
 });
 
 test("cerrar sesion borra la cookie y vuelve al login", async ({ page }) => {
@@ -161,7 +189,8 @@ test("cerrar sesion borra la cookie y vuelve al login", async ({ page }) => {
   await page.getByLabel("Legajo").fill(String(LEGAJO_GL));
   await page.getByLabel("Contraseña").fill("viandas-2026");
   await page.getByRole("button", { name: "Ingresar" }).click();
-  await expect(page).toHaveURL(/localhost:3100\/$/);
+  // Relativa al baseURL: con el puerto incrustado, la suite solo corria en 3100.
+  await expect(page).toHaveURL("/");
 
   await page.getByRole("button", { name: "Salir" }).click();
   await expect(page).toHaveURL(/\/login/);
