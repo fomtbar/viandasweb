@@ -152,6 +152,14 @@ a la base de la compañía.
   guardado le gana al default del código. Cambiar `MAIL_BODY_DEFAULT` no
   alcanza: hay que editar el cuerpo desde `/admin/preferencias` en cada
   entorno que ya lo tenga guardado.
+- **`{lista_personas}` va abreviado: `1. Diego, Luciano R (252)`.** Lo arma
+  `abreviarApellidoNombre()` con la regla que se pidió: primera palabra como
+  apellido, segunda entera, inicial de la tercera. Como `apellido_nombre` es un
+  solo campo de texto libre, un apellido compuesto sale mal a propósito
+  ("Rodrigues De Castro Antonio Ismael" → "Rodrigues, De C"): no hay dato para
+  distinguirlo. Sin legajo dice `(sin legajo)`. **La tabla del mail HTML
+  (`mail_lista_formato = tabla`) sigue mostrando el nombre completo**: es otra
+  vista, con columnas propias de legajo y sector.
 - **`pedido_items` está desnormalizado a propósito** (guarda nombre, sector y
   cargo como texto): es un snapshot histórico y permite externos sin legajo.
   No agregarle una FK a `empleados`.
